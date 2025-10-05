@@ -1,7 +1,7 @@
 import requests
 import allure
 
-from tests.helpers import BASE_URL
+from urls import URL_ORDERS
 
 
 @allure.suite("Orders")
@@ -13,7 +13,7 @@ class TestCreateOrder:
     def test_create_order_authorized_with_ingredients_success(self, user, ingredients_ids):
         payload = {"ingredients": ingredients_ids[:2]}
         resp = requests.post(
-            f"{BASE_URL}/orders",
+            URL_ORDERS,
             json=payload,
             headers={"Authorization": user["accessToken"]},
         )
@@ -24,7 +24,7 @@ class TestCreateOrder:
     @allure.title("Создать заказ с ингредиентами (без авторизации)")
     def test_create_order_unauthorized_with_ingredients_unauthorized(self, ingredients_ids):
         payload = {"ingredients": ingredients_ids[:2]}
-        resp = requests.post(f"{BASE_URL}/orders", json=payload)
+        resp = requests.post(URL_ORDERS, json=payload)
         body = resp.json()
         assert resp.status_code == 200 and body.get("success") is True and body.get("order", {}).get(
             "number") is not None   # тут такое поведение системы, что можно сделать заказ без авторизации
@@ -34,7 +34,7 @@ class TestCreateOrder:
     def test_create_order_authorized_without_ingredients_bad_request(self, user):
         payload = {"ingredients": []}
         resp = requests.post(
-            f"{BASE_URL}/orders",
+            URL_ORDERS,
             json=payload,
             headers={"Authorization": user["accessToken"]},
         )
@@ -46,7 +46,7 @@ class TestCreateOrder:
     def test_create_order_authorized_with_invalid_hash_internal_error(self, user):
         payload = {"ingredients": ["not-a-valid-id"]}
         resp = requests.post(
-            f"{BASE_URL}/orders",
+            URL_ORDERS,
             json=payload,
             headers={"Authorization": user["accessToken"]},
         )

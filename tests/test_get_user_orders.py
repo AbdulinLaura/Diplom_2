@@ -1,6 +1,6 @@
 import requests
 import allure
-from tests.helpers import BASE_URL
+from urls import URL_ORDERS
 
 
 @allure.suite("Orders")
@@ -11,12 +11,12 @@ class TestGetUserOrders:
     @allure.title("Получить заказы пользователя (авторизован)")
     def test_get_user_orders_authorized(self, user, ingredients_ids):
         requests.post(
-            f"{BASE_URL}/orders",
+            URL_ORDERS,
             json={"ingredients": ingredients_ids[:2]},
             headers={"Authorization": user["accessToken"]},
         )
 
-        resp = requests.get(f"{BASE_URL}/orders", headers={"Authorization": user["accessToken"]})
+        resp = requests.get(URL_ORDERS, headers={"Authorization": user["accessToken"]})
         body = resp.json()
 
         assert resp.status_code == 200 and body.get("success") is True and body.get("orders") and len(body["orders"]) >= 1
@@ -24,6 +24,6 @@ class TestGetUserOrders:
     @allure.story("Unauthorized")
     @allure.title("Получить заказы пользователя (без авторизации) → 401")
     def test_get_user_orders_unauthorized(self):
-        resp = requests.get(f"{BASE_URL}/orders")
+        resp = requests.get(URL_ORDERS)
         body = resp.json()
         assert resp.status_code == 401 and body.get("success") is False and body.get("message") == "You should be authorised"

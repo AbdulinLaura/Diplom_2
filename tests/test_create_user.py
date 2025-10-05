@@ -1,7 +1,9 @@
 import pytest
 import requests
-from tests.helpers import BASE_URL, unique_email, generate_random_string
+from helpers import unique_email, generate_random_string
 import allure
+
+from urls import URL_AUTH_REGISTER, URL_AUTH_USER
 
 
 @allure.suite("Auth")
@@ -17,15 +19,20 @@ class TestCreateUser:
                 "name": generate_random_string(8).title()
             }
         with allure.step("Проверить успешную регистрацию"):
-            resp = requests.post(f"{BASE_URL}/auth/register", data=payload)
+            resp = requests.post(URL_AUTH_REGISTER, data=payload)
             assert resp.status_code == 200
             assert resp.json().get("success") is True
+
+        with allure.step("Удаления созданных после теста данных"):
+            access_token = resp.json().get("accessToken")
+            resp_del = requests.delete(URL_AUTH_USER, headers={"Authorization": access_token})
+            assert resp_del.status_code == 202
 
     def test_register_existing_user_forbidden(self, user):
         payload = {"email": user["email"], "password": user["password"], "name": user["name"]}
 
         with allure.step("Выполнить POST /auth/register повторно"):
-            resp = requests.post(f"{BASE_URL}/auth/register", json=payload)
+            resp = requests.post(URL_AUTH_REGISTER, json=payload)
             body = resp.json()
 
         with allure.step("Проверить 403 и сообщение 'User already exists'"):
@@ -40,7 +47,7 @@ class TestCreateUser:
             payload.pop(missing_key)
 
         with allure.step("Выполнить POST /auth/register"):
-            resp = requests.post(f"{BASE_URL}/auth/register", json=payload)
+            resp = requests.post(URL_AUTH_REGISTER, json=payload)
             body = resp.json()
 
         with allure.step("Проверить 403 и сообщение о обязательных полях"):

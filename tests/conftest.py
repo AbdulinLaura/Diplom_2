@@ -1,13 +1,13 @@
 import pytest
 import requests
-from tests.helpers import BASE_URL, register_new_user_and_return_login_password
+from helpers import unique_email, generate_random_string
+from urls import URL_INGREDIENTS, URL_AUTH_USER, URL_AUTH_REGISTER
 
 
 @pytest.fixture
 def user():
     # Создает пользователя перед тестом и удаляет его после теста
-    creds = register_new_user_and_return_login_password()
-    assert creds, "Не удалось создать пользователя с помощью helpers"
+    creds = _register_new_user_and_return_login_password()
     email, password, name, access, refresh = creds
 
     yield {
@@ -19,16 +19,40 @@ def user():
     }
 
     # teardown: удаляем пользователя по accessToken
-    requests.delete(f"{BASE_URL}/api/auth/user", headers={"Authorization": access})
+    requests.delete(URL_AUTH_USER, headers={"Authorization": access})
 
 
 @pytest.fixture
 def ingredients_ids():
     # Возврат корректных ингред., для сбора заказа
-    resp = requests.get(f"{BASE_URL}/ingredients")
-    assert resp.status_code == 200, f"GET /ingredients упал: {resp.status_code} {resp.text}"
+    resp = requests.get(URL_INGREDIENTS)
     body = resp.json()
     items = body.get("data") or body.get("ingredients") or []
     ids = [i.get("_id") or i.get("id") for i in items if (i.get("_id") or i.get("id"))]
-    assert ids, "Не получили id ингредиентов"
     return ids
+
+
+# метод регистрации нового пользователя возвращает список из логина и пароля
+# если регистрация не удалась, возвращает пустой список
+def _register_new_user_and_return_login_password():
+    email = unique_email()
+    password = generate_random_string(10)
+    name = generate_random_string(8).title()
+
+    # собираем тело запроса
+    payload = {
+        "email": email,
+        "password": password,
+        "name": name
+    }
+
+    # отправляем запрос на регистрацию юзера и сохраняем ответ в переменную response
+    response = requests.post(URL_AUTH_REGISTER, data=payload)
+
+    if response.status_code == 200 and response.json().get("success") is True:
+        body = response.json()
+        access = body.get("accessToken")
+        refresh = body.get("refreshToken")
+        return [email, password, name, access, refresh]
+
+    return []

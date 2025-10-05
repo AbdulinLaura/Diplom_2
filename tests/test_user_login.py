@@ -1,7 +1,8 @@
 import allure
 import pytest
 import requests
-from tests.helpers import BASE_URL, unique_email, generate_random_string
+from helpers import unique_email, generate_random_string
+from urls import URL_AUTH_LOGIN
 
 
 class TestUserLogin:
@@ -10,7 +11,7 @@ class TestUserLogin:
     def test_login_existing_user_success(self, user):
         with allure.step("Подготовить корректные учётные данные"):
             payload = {"email": user["email"], "password": user["password"]}
-            resp = requests.post(f"{BASE_URL}/auth/login", json=payload)
+            resp = requests.post(URL_AUTH_LOGIN, json=payload)
             body = resp.json()
             assert resp.status_code == 200 and body.get(
                 "success") is True and "accessToken" in body and "refreshToken" in body
@@ -29,7 +30,7 @@ class TestUserLogin:
         payload = {"email": user["email"], "password": user["password"]}
         payload.update(override)
 
-        resp = requests.post(f"{BASE_URL}/auth/login", json=payload)
+        resp = requests.post(URL_AUTH_LOGIN, json=payload)
         body = resp.json()
 
         assert (
